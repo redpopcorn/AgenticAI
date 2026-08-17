@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence-First Research Agent</title>
+    <meta name="description" content="AI-powered multi-stage research agent that decomposes questions, gathers evidence, verifies claims, and synthesizes cited reports.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-0: #000000;
+            --bg-1: #0a0a0a;
+            --bg-2: #111111;
+            --bg-3: #1a1a1a;
+            --bg-4: #222222;
+            --bg-hover: #2a2a2a;
+            --border-1: #1e1e1e;
+            --border-2: #2a2a2a;
+            --border-3: #333333;
+            --border-focus: #555555;
+            --text-white: #ffffff;
+            --text-1: #e5e5e5;
+            --text-2: #a3a3a3;
+            --text-3: #737373;
+            --text-4: #525252;
+            --green: #4ade80;
+            --green-dim: rgba(74,222,128,0.1);
+            --red: #f87171;
+            --red-dim: rgba(248,113,113,0.1);
+            --amber: #fbbf24;
+            --amber-dim: rgba(251,191,36,0.1);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-0);
+            color: var(--text-1);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* ── Header ── */
+        header {
+            padding: 56px 0 16px;
+            text-align: center;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            background: var(--bg-2);
+            border: 1px solid var(--border-2);
+            border-radius: 100px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-3);
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            margin-bottom: 28px;
+        }
+
+        .badge .dot {
+            width: 5px;
+            height: 5px;
+            background: var(--green);
+            border-radius: 50%;
+            animation: blink 2.5s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            line-height: 1.1;
+            color: var(--text-white);
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-3);
+            max-width: 520px;
+            margin: 0 auto;
+            line-height: 1.65;
+        }
+
+        /* ── Input ── */
+        .search-area {
+            margin: 44px 0 24px;
+        }
+
+        .input-box {
+            background: var(--bg-2);
+            border: 1px solid var(--border-2);
+            border-radius: var(--radius-lg);
+            transition: border-color 0.25s;
+            position: relative;
+        }
+
+        .input-box:focus-within {
+            border-color: var(--border-focus);
+        }
+
+        .input-box textarea {
+            width: 100%;
+            min-height: 110px;
+            padding: 20px 20px 56px;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-white);
+            font-family: inherit;
+            font-size: 14.5px;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+        .input-box textarea::placeholder {
+            color: var(--text-4);
+        }
+
+        .input-footer {
+            position: absolute;
+            bottom: 10px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .char-count {
+            font-size: 11px;
+            color: var(--text-4);
+        }
+
+        .btn-run {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 20px;
+            background: var(--text-white);
+            color: var(--bg-0);
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-run:hover {
+            background: var(--text-2);
+        }
+
+        .btn-run:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .btn-run svg { width: 14px; height: 14px; }
+
+        .spinner {
+            width: 14px; height: 14px;
+            border: 2px solid var(--bg-4);
+            border-top-color: var(--bg-0);
+            border-radius: 50%;
+            animation: spin 0.5s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Quick Topics ── */
+        .topics {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin-bottom: 52px;
+        }
+
+        .pill {
+            padding: 6px 14px;
+            background: var(--bg-1);
+            border: 1px solid var(--border-1);
+            border-radius: 100px;
+            font-size: 11.5px;
+            color: var(--text-3);
+            cursor: pointer;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .pill:hover {
+            border-color: var(--border-3);
+            color: var(--text-2);
+            background: var(--bg-2);
+        }
+
+        /* ── Pipeline ── */
+        .pipeline { display: none; margin-bottom: 36px; }
+        .pipeline.active { display: block; }
+
+        .pipeline-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .pipeline-head h2 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-1);
+            letter-spacing: -0.3px;
+        }
+
+        .status-tag {
+            font-size: 10px;
+            padding: 3px 10px;
+            border-radius: 100px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+
+        .status-tag.running { background: var(--amber-dim); color: var(--amber); }
+        .status-tag.complete { background: var(--green-dim); color: var(--green); }
+        .status-tag.error { background: var(--red-dim); color: var(--red); }
+
+        .steps { display: flex; flex-direction: column; gap: 1px; }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-2);
+            border: 1px solid var(--border-1);
+            font-size: 13px;
+            color: var(--text-3);
+            transition: all 0.25s;
+        }
+
+        .step:first-child { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+        .step:last-child { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+
+        .step-dot {
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 800;
+            flex-shrink: 0;
+            background: var(--bg-4);
+            color: var(--text-4);
+            transition: all 0.3s;
+        }
+
+        .step.active { color: var(--text-1); background: var(--bg-3); }
+        .step.active .step-dot { background: var(--text-white); color: var(--bg-0); animation: pulse-step 1s ease-in-out infinite; }
+        .step.done { color: var(--text-2); }
+        .step.done .step-dot { background: var(--green-dim); color: var(--green); }
+
+        @keyframes pulse-step {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        /* ── Metrics ── */
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 28px;
+        }
+
+        .m-card {
+            background: var(--bg-2);
+            border: 1px solid var(--border-1);
+            border-radius: var(--radius-md);
+            padding: 20px 16px;
+            text-align: center;
+        }
+
+        .m-val {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text-white);
+            letter-spacing: -1.5px;
+            line-height: 1;
+        }
+
+        .m-lbl {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-4);
+            margin-top: 6px;
+        }
+
+        /* ── Results ── */
+        .results { display: none; margin-bottom: 60px; }
+        .results.active { display: block; }
+
+        .tabs {
+            display: flex;
+            gap: 2px;
+            margin-bottom: 20px;
+            background: var(--bg-1);
+            border-radius: var(--radius-sm);
+            padding: 3px;
+            border: 1px solid var(--border-1);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 9px 12px;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-4);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .tab.active {
+            background: var(--bg-3);
+            color: var(--text-1);
+        }
+
+        .tab:hover:not(.active) { color: var(--text-3); }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* ── Report ── */
+        .report {
+            background: var(--bg-2);
+            border: 1px solid var(--border-1);
+            border-radius: var(--radius-md);
+            padding: 36px;
+            line-height: 1.8;
+        }
+
+        .report h1 { font-size: 20px; font-weight: 800; color: var(--text-white); margin-bottom: 16px; letter-spacing: -0.5px; }
+        .report h2 { font-size: 15px; font-weight: 700; color: var(--text-white); margin: 28px 0 10px; letter-spacing: -0.3px; border-bottom: 1px solid var(--border-1); padding-bottom: 8px; }
+        .report h3 { font-size: 14px; font-weight: 600; color: var(--text-2); margin: 18px 0 8px; }
+        .report p { font-size: 13.5px; color: var(--text-2); margin-bottom: 12px; }
+        .report ul, .report ol { padding-left: 18px; margin-bottom: 12px; }
+        .report li { font-size: 13.5px; color: var(--text-2); margin-bottom: 5px; }
+        .report strong { color: var(--text-white); font-weight: 600; }
+        .report sup { color: var(--text-3); font-size: 10px; }
+        .report a { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+
+        /* ── Evidence Cards ── */
+        .ev-card {
+            background: var(--bg-2);
+            border: 1px solid var(--border-1);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .ev-card:hover { border-color: var(--border-3); }
+
+        .ev-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .ev-claim { font-size: 13.5px; font-weight: 600; color: var(--text-1); line-height: 1.5; }
+
+        .conf {
+            flex-shrink: 0;
+            padding: 2px 10px;
+            border-radius: 100px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .conf-hi { background: var(--green-dim); color: var(--green); }
+        .conf-md { background: var(--amber-dim); color: var(--amber); }
+        .conf-lo { background: var(--red-dim); color: var(--red); }
+
+        .ev-quote {
+            font-size: 12.5px;
+            color: var(--text-3);
+            line-height: 1.65;
+            padding: 10px 14px;
+            background: var(--bg-1);
+            border-radius: 6px;
+            border-left: 2px solid var(--border-3);
+            margin-bottom: 10px;
+        }
+
+        .ev-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 11px;
+            color: var(--text-4);
+        }
+
+        .ev-meta a { color: var(--text-3); text-decoration: none; }
+        .ev-meta a:hover { text-decoration: underline; }
+
+        .type-tag {
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: var(--bg-4);
+            color: var(--text-3);
+        }
+
+        /* ── Verification ── */
+        .ver-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 16px;
+            background: var(--bg-2);
+            border: 1px solid var(--border-1);
+            border-radius: var(--radius-sm);
+            margin-bottom: 6px;
+        }
+
+        .ver-icon {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .ver-pass .ver-icon { background: var(--green-dim); color: var(--green); }
+        .ver-fail .ver-icon { background: var(--red-dim); color: var(--red); }
+
+        .ver-text { flex: 1; }
+        .ver-claim { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+        .ver-reason { font-size: 11px; color: var(--text-4); margin-top: 2px; }
+
+        /* ── Download ── */
+        .btn-dl {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 18px;
+            background: var(--bg-2);
+            border: 1px solid var(--border-2);
+            border-radius: var(--radius-sm);
+            color: var(--text-3);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            margin-top: 14px;
+        }
+
+        .btn-dl:hover { border-color: var(--border-3); color: var(--text-2); }
+
+        .empty { text-align: center; padding: 36px 16px; color: var(--text-4); font-size: 12px; }
+
+        /* ── Responsive ── */
+        @media (max-width: 640px) {
+            .metrics { grid-template-columns: repeat(2, 1fr); }
+            .tabs { flex-wrap: wrap; }
+            .report { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="badge"><span class="dot"></span>LangGraph Multi-Agent System</div>
+        <h1>Evidence-First Research Agent</h1>
+        <p class="subtitle">Decomposes questions into parallel research tasks, retrieves live evidence, verifies claims, and synthesizes cited reports.</p>
+    </header>
+
+    <section class="search-area">
+        <div class="input-box">
+            <textarea id="queryInput" placeholder="Ask a research question..."></textarea>
+            <div class="input-footer">
+                <span class="char-count" id="charCount">0 chars</span>
+                <button class="btn-run" id="runBtn" onclick="runResearch()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    Run Research
+                    <div class="spinner" id="spinner"></div>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <div class="topics">
+        <button class="pill" onclick="setQ(this)">Will AI replace junior developers?</button>
+        <button class="pill" onclick="setQ(this)">Impact of LLMs on software engineering</button>
+        <button class="pill" onclick="setQ(this)">Is remote work more productive?</button>
+        <button class="pill" onclick="setQ(this)">Future of quantum computing</button>
+        <button class="pill" onclick="setQ(this)">Should startups use microservices?</button>
+    </div>
+
+    <section class="pipeline" id="pipelineEl">
+        <div class="pipeline-head">
+            <h2>Research Pipeline</h2>
+            <span class="status-tag running" id="statusTag">Running</span>
+        </div>
+        <div class="steps">
+            <div class="step" id="s-plan"><div class="step-dot">1</div>Planner &mdash; Decomposing research question</div>
+            <div class="step" id="s-ind"><div class="step-dot">2</div>Industry Researcher &mdash; Market &amp; adoption</div>
+            <div class="step" id="s-aca"><div class="step-dot">3</div>Academic Researcher &mdash; Papers &amp; benchmarks</div>
+            <div class="step" id="s-cnt"><div class="step-dot">4</div>Counterclaim Researcher &mdash; Risks &amp; limits</div>
+            <div class="step" id="s-chk"><div class="step-dot">5</div>Fact Checker &mdash; Verifying evidence</div>
+            <div class="step" id="s-syn"><div class="step-dot">6</div>Synthesizer &mdash; Generating cited report</div>
+        </div>
+    </section>
+
+    <section class="results" id="resultsEl">
+        <div class="metrics">
+            <div class="m-card"><div class="m-val" id="mSrc">0</div><div class="m-lbl">Sources</div></div>
+            <div class="m-card"><div class="m-val" id="mEv">0</div><div class="m-lbl">Evidence</div></div>
+            <div class="m-card"><div class="m-val" id="mVer">0</div><div class="m-lbl">Verified</div></div>
+            <div class="m-card"><div class="m-val" id="mItr">0</div><div class="m-lbl">Iterations</div></div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="openTab('report',this)">Final Report</button>
+            <button class="tab" onclick="openTab('evidence',this)">Verified Evidence</button>
+            <button class="tab" onclick="openTab('audit',this)">Fact Checker</button>
+            <button class="tab" onclick="openTab('sources',this)">Sources</button>
+        </div>
+
+        <div class="tab-panel active" id="p-report">
+            <div class="report" id="reportEl"></div>
+            <button class="btn-dl" onclick="dl()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download Markdown
+            </button>
+        </div>
+        <div class="tab-panel" id="p-evidence"><div id="evListEl"></div></div>
+        <div class="tab-panel" id="p-audit"><div id="auditListEl"></div></div>
+        <div class="tab-panel" id="p-sources"><div id="srcListEl"></div></div>
+    </section>
+</div>
+
+<script>
+let raw = "";
+const ta = document.getElementById("queryInput");
+ta.addEventListener("input", () => {
+    document.getElementById("charCount").textContent = ta.value.length + " chars";
+});
+
+function setQ(el) { ta.value = el.textContent; ta.focus(); ta.dispatchEvent(new Event("input")); }
+
+function openTab(name, btn) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("p-" + name).classList.add("active");
+}
+
+function dl() {
+    const b = new Blob([raw], {type:"text/markdown"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "research_report.md"; a.click();
+}
+
+function md(t) {
+    if (!t) return "<p>No report generated.</p>";
+    return t
+        .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+        .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+        .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/\[(\d+)\]/g, '<sup>[$1]</sup>')
+        .replace(/^- (.+)$/gm, '<li>$1</li>')
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/\n/g, '<br>');
+}
+
+function conf(v) {
+    const n = parseFloat(v)||0;
+    const c = n>=0.8?"conf-hi":n>=0.6?"conf-md":"conf-lo";
+    return `<span class="conf ${c}">${(n*100).toFixed(0)}%</span>`;
+}
+
+const sIds = ["plan","ind","aca","cnt","chk","syn"];
+let si = 0, iv = null;
+
+function startAnim() {
+    si = 0;
+    sIds.forEach(s => { const e = document.getElementById("s-"+s); e.classList.remove("active","done"); });
+    document.getElementById("s-"+sIds[0]).classList.add("active");
+    iv = setInterval(() => {
+        if (si < sIds.length) {
+            const e = document.getElementById("s-"+sIds[si]);
+            e.classList.remove("active"); e.classList.add("done");
+            e.querySelector(".step-dot").textContent = "\u2713";
+        }
+        si++;
+        if (si < sIds.length) document.getElementById("s-"+sIds[si]).classList.add("active");
+        else clearInterval(iv);
+    }, 2800);
+}
+
+function endAnim(ok) {
+    clearInterval(iv);
+    sIds.forEach(s => {
+        const e = document.getElementById("s-"+s);
+        e.classList.remove("active"); e.classList.add("done");
+        e.querySelector(".step-dot").textContent = "\u2713";
+    });
+    const st = document.getElementById("statusTag");
+    st.textContent = ok ? "Complete" : "Error";
+    st.className = "status-tag " + (ok ? "complete" : "error");
+}
+
+async function runResearch() {
+    const q = ta.value.trim();
+    if (!q) return;
+
+    document.getElementById("runBtn").disabled = true;
+    document.getElementById("spinner").style.display = "block";
+    document.getElementById("pipelineEl").classList.add("active");
+    document.getElementById("resultsEl").classList.remove("active");
+    document.getElementById("statusTag").textContent = "Running";
+    document.getElementById("statusTag").className = "status-tag running";
+    startAnim();
+
+    try {
+        const res = await fetch("/api/research", {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({question:q})
+        });
+        const d = await res.json();
+
+        if (d.error) {
+            endAnim(false);
+            document.getElementById("reportEl").innerHTML = `<p style="color:var(--red)">${d.error}</p>`;
+            document.getElementById("resultsEl").classList.add("active");
+            return;
+        }
+
+        endAnim(true);
+
+        document.getElementById("mSrc").textContent = d.metrics.total_sources;
+        document.getElementById("mEv").textContent = d.metrics.raw_evidence;
+        document.getElementById("mVer").textContent = d.metrics.verified_claims;
+        document.getElementById("mItr").textContent = d.metrics.iterations;
+
+        raw = d.final_report;
+        document.getElementById("reportEl").innerHTML = md(d.final_report);
+
+        const evEl = document.getElementById("evListEl");
+        evEl.innerHTML = (d.verified_evidence && d.verified_evidence.length)
+            ? d.verified_evidence.map(i => `
+                <div class="ev-card">
+                    <div class="ev-top"><div class="ev-claim">${i.claim||''}</div>${conf(i.confidence)}</div>
+                    <div class="ev-quote">${i.evidence||''}</div>
+                    <div class="ev-meta"><span class="type-tag">${i.source_type||'web'}</span><a href="${i.source||'#'}" target="_blank">${(i.source||'').substring(0,55)}...</a></div>
+                </div>`).join("")
+            : '<div class="empty">No verified evidence.</div>';
+
+        const auEl = document.getElementById("auditListEl");
+        auEl.innerHTML = (d.verification_results && d.verification_results.length)
+            ? d.verification_results.map(r => {
+                const ok = r.supported && r.confidence >= 0.65;
+                return `<div class="ver-row ${ok?'ver-pass':'ver-fail'}"><div class="ver-icon">${ok?'\u2713':'\u2717'}</div><div class="ver-text"><div class="ver-claim">${r.claim||''}</div><div class="ver-reason">${r.reason||''}</div></div>${conf(r.confidence)}</div>`;
+            }).join("")
+            : '<div class="empty">No audit logs.</div>';
+
+        const srEl = document.getElementById("srcListEl");
+        srEl.innerHTML = (d.sources && d.sources.length)
+            ? d.sources.map(s => `<div class="ev-card"><div class="ev-claim">${s.title||'Source'}</div><div class="ev-quote">${s.snippet||''}</div><div class="ev-meta"><a href="${s.url||'#'}" target="_blank">${s.url||''}</a></div></div>`).join("")
+            : '<div class="empty">No sources.</div>';
+
+        document.getElementById("resultsEl").classList.add("active");
+    } catch(e) {
+        endAnim(false);
+        document.getElementById("reportEl").innerHTML = `<p style="color:var(--red)">Network error: ${e.message}</p>`;
+        document.getElementById("resultsEl").classList.add("active");
+    } finally {
+        document.getElementById("runBtn").disabled = false;
+        document.getElementById("spinner").style.display = "none";
+    }
+}
+
+ta.addEventListener("keydown", e => { if (e.key==="Enter" && !e.shiftKey) { e.preventDefault(); runResearch(); }});
+</script>
+</body>
+</html>

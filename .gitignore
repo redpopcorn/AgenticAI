@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Environment keys
+.env
+
+# Editor / IDE
+.vscode/
+.idea/
+
+# Local data & temp files
+C:/Users/arush/.gemini/antigravity-ide/
+*.log
+*.sqlite
